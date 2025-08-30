@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Table with Effects</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 15px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        th:hover {
+            background-color: #45a049;
+        }
+        
+        tr {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .image-container {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            max-width: 80%;
+            max-height: 80%;
+        }
+        
+        .image-container img {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 5px;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            cursor: pointer;
+            font-size: 24px;
+            color: #999;
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+        }
+        
+        .color-transition {
+            transition: filter 2s ease-in-out;
+        }
+        
+        .glow-effect {
+            animation: glow 2s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 10px #fff; }
+            to { box-shadow: 0 0 20px #ff6b6b, 0 0 30px #ff6b6b; }
+        }
+        
+        .voice-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 25px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .voice-indicator.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interactive Table with Visual & Audio Effects</h1>
+        
+        <table id="mainTable">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">ID</th>
+                    <th onclick="sortTable(1)">Name</th>
+                    <th onclick="sortTable(2)">Description</th>
+                    <th onclick="sortTable(3)">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-image="https://picsum.photos/seed/person1/600/400.jpg" data-text="Mahal kita Santa, pero hindi ko alam kung bakit ikaw lang ang nakakita ng totoo sa akin.">
+                    <td>1</td>
+                    <td>Santa</td>
+                    <td>Past Love Interest</td>
+                    <td>Show Details</td>
+                </tr>
+                <tr data-image="https://picsum.photos/seed/ex1/600/400.jpg" data-text="Galit ako sa mga exes na nagche-cheat at umalis. Bakit kailangan nila gawin yun?">
+                    <td>2</td>
+                    <td>Ex Partner 1</td>
+                    <td>Cheated & Left</td>
+                    <td>Show Details</td>
+                </tr>
+                <tr data-image="https://picsum.photos/seed/kabit1/600/400.jpg" data-text="Ayoko sa mga kabit at sitwasyon ng polygamy. Hindi fair sa lahat.">
+                    <td>3</td>
+                    <td>Kabit 1</td>
+                    <td>Affair Situation</td>
+                    <td>Show Details</td>
+                </tr>
+                <tr data-image="https://picsum.photos/seed/ex2/600/400.jpg" data-text="Nagtataka ako kung bakit ako lang ang nagbigay ng buong puso, habang iba ay naghahanap pa ng iba.">
+                    <td>4</td>
+                    <td>Ex Partner 2</td>
+                    <td>Unfaithful</td>
+                    <td>Show Details</td>
+                </tr>
+                <tr data-image="https://picsum.photos/seed/thought1/600/400.jpg" data-text="Nagpapaubos ako ng oras sa pagtatanong tungkol sa kanila. Bakit kailangan ko gawin yun?">
+                    <td>5</td>
+                    <td>My Thoughts</td>
+                    <td>Dwelling on Past</td>
+                    <td>Show Details</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Image Modal -->
+    <div class="overlay" id="overlay"></div>
+    <div class="image-container" id="imageContainer">
+        <span class="close-btn" onclick="closeImage()">&times;</span>
+        <img id="modalImage" src="" alt="">
+        <p id="modalText" class="color-transition"></p>
+    </div>
+
+    <!-- Voice Indicator -->
+    <div class="voice-indicator" id="voiceIndicator">Speaking...</div>
+
+    <script>
+        // Global variables
+        let currentVoice = null;
+        const texts = [
+            "Mahal kita Santa, pero hindi ko alam kung bakit ikaw lang ang nakakita ng totoo sa akin.",
+            "Galit ako sa mga exes na nagche-cheat at umalis. Bakit kailangan nila gawin yun?",
+            "Ayoko sa mga kabit at sitwasyon ng polygamy. Hindi fair sa lahat.",
+            "Nagtataka ako kung bakit ako lang ang nagbigay ng buong poho, habang iba ay naghahanap pa ng iba.",
+            "Nagpapaubos ako ng oras sa pagtatanong tungkol sa kanila. Bakit kailangan ko gawin yun?"
+        ];
+
+        // Table click handler
+        document.getElementById('mainTable').addEventListener('click', function(e) {
+            const row = e.target.closest('tr');
+            if (!row || !row.dataset.image) return;
+
+            const imageSrc = row.dataset.image;
+            const textContent = row.dataset.text;
+            
+            showImage(imageSrc, textContent);
+            startColorTransition();
+            speakText(textContent);
+        });
+
+        // Show image modal
+        function showImage(src, text) {
+            document.getElementById('modalImage').src = src;
+            document.getElementById('modalText').textContent = text;
+            document.getElementById('imageContainer').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+        }
+
+        // Close image modal
+        function closeImage() {
+            document.getElementById('imageContainer').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+            stopVoice();
+        }
+
+        // Color transition effect
+        function startColorTransition() {
+            const textElement = document.getElementById('modalText');
+            textElement.classList.add('color-transition');
+            
+            setInterval(() => {
+                const randomHue = Math.floor(Math.random() * 360);
+                textElement.style.filter = `hue-rotate(${randomHue}deg) saturate(1.5)`;
+                
+                setTimeout(() => {
+                    textElement.classList.add('glow-effect');
+                }, 500);
+            }, 2000);
+        }
+
+        // Text-to-speech function
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                stopVoice();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'tl-PH'; // Tagalog language
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                
+                currentVoice = utterance;
+                speechSynthesis.speak(utterance);
+                
+                showVoiceIndicator();
+                
+                utterance.onend = () => {
+                    hideVoiceIndicator();
+                };
+            } else {
+                console.log("Speech synthesis not supported");
+            }
+        }
+
+        // Stop current voice
+        function stopVoice() {
+            if (currentVoice && speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+            }
+        }
+
+        // Show voice indicator
+        function showVoiceIndicator() {
+            document.getElementById('voiceIndicator').classList.add('active');
+        }
+
+        // Hide voice indicator
+        function hideVoiceIndicator() {
+            document.getElementById('voiceIndicator').classList.remove('active');
+        }
+
+        // Sort table function
+        function sortTable(columnIndex) {
+            const table = document.getElementById('mainTable');
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.rows);
+            
+            rows.sort((a, b) => {
+                const aValue = a.cells[columnIndex].textContent.trim();
+                const bValue = b.cells[columnIndex].textContent.trim();
+                
+                if (columnIndex === 0) { // Numeric sort for ID column
+                    return parseInt(aValue) - parseInt(bValue);
+                }
+                return aValue.localeCompare(bValue);
+            });
+            
+            // Re-append sorted rows
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        // Close modal when clicking overlay
+        document.getElementById('overlay').addEventListener('click', closeImage);
+
+        // Keyboard support
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeImage();
+            }
+        });
+    </script>
+</body>
+</html>
